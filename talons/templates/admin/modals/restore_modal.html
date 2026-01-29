@@ -1,0 +1,49 @@
+<div class="modal fade" id="restoreModal" tabindex="-1" aria-labelledby="restoreModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title" id="restoreModalLabel">
+                    <i class="bi bi-arrow-clockwise"></i> Восстановление
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы уверены, что хотите восстановить этот элемент? Элемент будет возвращен в активные списки.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Отмена
+                </button>
+                <form method="post" action="" class="d-inline" id="restoreForm">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-arrow-clockwise"></i> Восстановить
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Функция для открытия модального окна восстановления
+function openRestoreModal(actionUrl, title, message) {
+    const modal = new bootstrap.Modal(document.getElementById('restoreModal'));
+    
+    // Обновляем заголовок и сообщение
+    if (title) {
+        document.getElementById('restoreModalLabel').innerHTML = 
+            `<i class="bi bi-arrow-clockwise"></i> ${title}`;
+    }
+    
+    if (message) {
+        document.querySelector('#restoreModal .modal-body p').innerText = message;
+    }
+    
+    // Обновляем форму
+    const form = document.getElementById('restoreForm');
+    form.action = actionUrl;
+    
+    modal.show();
+}
+</script>

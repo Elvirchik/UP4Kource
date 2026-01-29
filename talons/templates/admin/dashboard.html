@@ -1,0 +1,265 @@
+{% extends 'admin/admin_base.html' %}
+
+{% block title %}Панель управления{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Дашборд</li>
+{% endblock %}
+
+{% block page_title %}📊 Панель управления{% endblock %}
+
+{% block page_actions %}
+<button class="btn btn-primary">
+    <i class="bi bi-plus-circle"></i> Быстрая выдача
+</button>
+{% endblock %}
+
+{% block admin_content %}
+<div class="row mb-4">
+    <!-- Статистика -->
+    <div class="col-md-3">
+        <div class="card stat-card border-primary">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-2">Всего студентов</h6>
+                        <h3 class="mb-0">{{ total_students }}</h3>
+                    </div>
+                    <div class="stat-icon text-primary">
+                        👨‍🎓
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card stat-card border-success">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-2">Сегодня выдано</h6>
+                        <h3 class="mb-0">{{ today_count }} шт.</h3>
+                        <small class="text-success">{{ today_amount|floatformat:2 }} руб.</small>
+                    </div>
+                    <div class="stat-icon text-success">
+                        🎫
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card stat-card border-warning">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-2">Сотрудников</h6>
+                        <h3 class="mb-0">{{ total_employees }}</h3>
+                    </div>
+                    <div class="stat-icon text-warning">
+                        👨‍🏫
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card stat-card border-info">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="text-muted mb-2">Групп</h6>
+                        <h3 class="mb-0">{{ total_groups }}</h3>
+                    </div>
+                    <div class="stat-icon text-info">
+                        🏫
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Последние выдачи -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">📋 Последние выдачи талонов</h5>
+            </div>
+            <div class="card-body">
+                {% if recent_distributions %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Дата</th>
+                                    <th>Студент</th>
+                                    <th>Талон</th>
+                                    <th>Кол-во</th>
+                                    <th>Сумма</th>
+                                    <th>Кем выдано</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for dist in recent_distributions %}
+                                <tr>
+                                    <td>{{ dist.issue_date|date:"d.m.Y H:i" }}</td>
+                                    <td>
+                                        {% if dist.student %}
+                                            {{ dist.student.user.get_full_name }}
+                                        {% else %}
+                                            <span class="text-muted">Не указан</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ dist.talon.name }}</td>
+                                    <td>{{ dist.quantity }}</td>
+                                    <td>{{ dist.total_amount|floatformat:2 }} руб.</td>
+                                    <td>{{ dist.issued_by.get_full_name }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4">
+                        <p class="text-muted">Выдач талонов еще не было</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    
+    <!-- Информация о спонсировании -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">💰 Состояние спонсирования</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <h6>Общий бюджет:</h6>
+                    <h3>{{ total_funds|floatformat:2 }} руб.</h3>
+                </div>
+                
+                <div class="mb-3">
+                    <h6>Остаток средств:</h6>
+                    <h3 class="text-success">{{ remaining_funds|floatformat:2 }} руб.</h3>
+                </div>
+                
+                <div class="progress mb-3" style="height: 20px;">
+    {% if total_funds > 0 %}
+        <div class="progress-bar bg-success" role="progressbar" 
+             style="width: {{ used_percentage }}%" 
+             aria-valuenow="{{ used_percentage }}" 
+             aria-valuemin="0" 
+             aria-valuemax="100">
+            Использовано {{ used_percentage }}%
+        </div>
+    {% else %}
+        <div class="progress-bar bg-secondary" role="progressbar" 
+             style="width: 0%" 
+             aria-valuenow="0" 
+             aria-valuemin="0" 
+             aria-valuemax="100">
+            Нет данных
+        </div>
+    {% endif %}
+</div>
+                
+                {% if low_funds_sponsorships %}
+                    <div class="mt-4">
+                        <h6 class="text-warning">⚠️ Спонсирования с низким остатком:</h6>
+                        <ul class="list-group list-group-flush">
+                            {% for sponsor in low_funds_sponsorships %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                {{ sponsor.name }}
+                                <span class="badge bg-warning text-dark">
+                                    {{ sponsor.remaining_funds|floatformat:2 }} руб.
+                                </span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Группы -->
+        <div class="card mt-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">🏫 Группы студентов</h5>
+            </div>
+            <div class="card-body">
+                {% if groups_with_stats %}
+                    <ul class="list-group list-group-flush">
+                        {% for group in groups_with_stats %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            {{ group.name }}
+                            <span class="badge bg-primary rounded-pill">
+                                {{ group.student_count }} студентов
+                            </span>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                    <a href="#" class="btn btn-outline-info btn-sm mt-3 w-100">
+                        Показать все группы
+                    </a>
+                {% else %}
+                    <p class="text-muted">Группы не найдены</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Быстрые действия -->
+<div class="row mt-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">⚡ Быстрые действия</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <a href="#" class="btn btn-outline-primary w-100">
+                            <div class="py-3">
+                                <div style="font-size: 2rem;">➕</div>
+                                <div>Добавить студента</div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="#" class="btn btn-outline-success w-100">
+                            <div class="py-3">
+                                <div style="font-size: 2rem;">🎫</div>
+                                <div>Выдать талоны</div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="#" class="btn btn-outline-warning w-100">
+                            <div class="py-3">
+                                <div style="font-size: 2rem;">📊</div>
+                                <div>Создать отчет</div>
+                            </div>
+                        </a>
+                    </div>
+                    <div class="col-md-3">
+                        <a href="#" class="btn btn-outline-info w-100">
+                            <div class="py-3">
+                                <div style="font-size: 2rem;">📅</div>
+                                <div>Добавить расписание</div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

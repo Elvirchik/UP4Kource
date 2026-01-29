@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Административная панель - Учет талонов{% endblock %}</title>
+    
+    {% load django_bootstrap5 %}
+    {% bootstrap_css %}
+    {% bootstrap_javascript %}
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    
+    <style>
+        :root {
+            --sidebar-bg: linear-gradient(180deg, #2c3e50 0%, #1a252f 100%);
+            --sidebar-width: 250px;
+            --primary-color: #3498db;
+            --success-color: #27ae60;
+            --warning-color: #f39c12;
+            --danger-color: #e74c3c;
+            --info-color: #17a2b8;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+        
+        .admin-container {
+            display: flex;
+            min-height: 100vh;
+        }
+        
+        /* Боковая панель */
+        .admin-sidebar {
+            background: var(--sidebar-bg);
+            color: white;
+            width: var(--sidebar-width);
+            transition: all 0.3s;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+        }
+        
+        .admin-sidebar .nav-link {
+            color: #ecf0f1;
+            padding: 12px 20px;
+            margin: 2px 0;
+            border-radius: 8px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+        }
+        
+        .admin-sidebar .nav-link:hover {
+            background-color: #34495e;
+            color: white;
+            transform: translateX(5px);
+            text-decoration: none;
+        }
+        
+        .admin-sidebar .nav-link.active {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+        }
+        
+        .admin-sidebar .nav-link i {
+            width: 20px;
+            text-align: center;
+            margin-right: 10px;
+        }
+        
+        /* Основной контент */
+        .admin-main {
+            flex: 1;
+            padding: 20px;
+            background-color: #f8f9fa;
+            min-height: 100vh;
+            overflow-y: auto;
+        }
+        
+        /* Переключатель боковой панели */
+        .sidebar-toggle {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            cursor: pointer;
+            padding: 5px;
+            margin-bottom: 15px;
+        }
+        
+        /* Оверлей для мобильных */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+        }
+        
+        .sidebar-overlay.show {
+            display: block;
+        }
+        
+        /* Утилиты */
+        .avatar {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .avatar-sm {
+            width: 40px;
+            height: 40px;
+            font-size: 1rem;
+        }
+        
+        .avatar-md {
+            width: 60px;
+            height: 60px;
+            font-size: 1.5rem;
+        }
+        
+        .avatar-lg {
+            width: 100px;
+            height: 100px;
+            font-size: 2.5rem;
+        }
+        
+        /* Кастомные цвета для бейджей */
+        .bg-purple {
+            background-color: #6f42c1 !important;
+        }
+        
+        /* Адаптивность */
+        @media (max-width: 992px) {
+            .admin-sidebar {
+                position: fixed;
+                left: calc(-1 * var(--sidebar-width));
+                top: 0;
+                z-index: 1000;
+            }
+            
+            .admin-sidebar.show {
+                left: 0;
+            }
+            
+            .admin-main {
+                width: 100%;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .admin-container {
+                flex-direction: column;
+            }
+            
+            .admin-sidebar {
+                width: 100%;
+                left: -100%;
+            }
+            
+            .admin-sidebar.show {
+                left: 0;
+            }
+        }
+        
+        /* Сообщения */
+        .alert {
+            border-radius: 8px;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .alert-dismissible .btn-close {
+            padding: 1rem;
+        }
+        
+        /* Карточки */
+        .card {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        
+        .card-header {
+            border-radius: 10px 10px 0 0 !important;
+            font-weight: 600;
+            border: none;
+        }
+        
+        /* Таблицы */
+        .table {
+            margin-bottom: 0;
+        }
+        
+        .table-hover tbody tr:hover {
+            background-color: rgba(52, 152, 219, 0.1);
+        }
+        
+        /* Кнопки */
+        .btn {
+            border-radius: 6px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+        }
+        
+        /* Формы */
+        .form-control, .form-select {
+            border-radius: 6px;
+            border: 1px solid #dee2e6;
+            padding: 0.5rem 1rem;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.25rem rgba(52, 152, 219, 0.25);
+        }
+        
+        /* Хлебные крошки */
+        .breadcrumb {
+            background-color: transparent;
+            padding: 0;
+            margin-bottom: 1rem;
+        }
+        
+        .breadcrumb-item a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+        
+        .breadcrumb-item.active {
+            color: #6c757d;
+        }
+        
+        /* Модальные окна */
+        .modal-content {
+            border-radius: 10px;
+            border: none;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .modal-header {
+            border-radius: 10px 10px 0 0;
+            border: none;
+        }
+        
+        /* Таймлайн */
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 15px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #e9ecef;
+        }
+        
+        .timeline-item {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        
+        .timeline-marker {
+            position: absolute;
+            left: -30px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background-color: #6c757d;
+        }
+        
+        .timeline-content {
+            padding-left: 20px;
+        }
+        
+        /* Прогресс-бар */
+        .progress {
+            border-radius: 10px;
+            height: 20px;
+            overflow: hidden;
+        }
+        
+        .progress-bar {
+            border-radius: 10px;
+        }
+        
+        /* Пагинация */
+        .page-link {
+            border-radius: 6px;
+            margin: 0 3px;
+            border: none;
+            color: var(--primary-color);
+        }
+        
+        .page-item.active .page-link {
+            background-color: var(--primary-color);
+            border-color: var(--primary-color);
+        }
+        
+        /* Подвал */
+        .admin-footer {
+            background-color: #343a40;
+            color: white;
+            padding: 15px 0;
+            margin-top: auto;
+            text-align: center;
+        }
+        
+        /* Панель пользователя в боковом меню */
+        .user-info-sidebar {
+            padding: 20px;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 10px;
+        }
+        
+        .user-avatar {
+            width: 50px;
+            height: 50px;
+            background-color: white;
+            color: var(--primary-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-right: 10px;
+        }
+        
+        .user-details {
+            color: white;
+        }
+        
+        .user-name {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        
+        .user-role {
+            font-size: 0.8rem;
+            opacity: 0.8;
+        }
+    </style>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Основной контейнер -->
+    <div class="admin-container">
+        <!-- Боковая панель -->
+        <div class="admin-sidebar" id="sidebar">
+            <div class="p-0">
+                <!-- Информация о пользователе -->
+                <div class="user-info-sidebar">
+                    <div class="d-flex align-items-center">
+                        <div class="user-avatar">
+                            {% if user.is_authenticated %}
+                                {{ user.first_name|first }}{{ user.last_name|first }}
+                            {% else %}
+                                ?
+                            {% endif %}
+                        </div>
+                        <div class="user-details">
+                            <div class="user-name">
+                                {% if user.is_authenticated %}
+                                    {{ user.get_full_name|default:user.username }}
+                                {% else %}
+                                    Гость
+                                {% endif %}
+                            </div>
+                            <div class="user-role">
+                                {% if user.is_authenticated %}
+                                    {% if user.is_superuser %}
+                                        👑 Администратор
+                                    {% elif user.is_employee %}
+                                        👨‍🏫 {{ user.employee.position.name }}
+                                    {% elif user.is_student %}
+                                        👨‍🎓 Студент
+                                    {% endif %}
+                                {% else %}
+                                    Не авторизован
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="p-3">
+                    <h5 class="text-center mb-4">📋 Меню</h5>
+                    
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}" 
+                               href="{% url 'admin_dashboard' %}">
+                                <i class="bi bi-speedometer2"></i> Дашборд
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name in 'admin_users,admin_user_detail,admin_user_edit' %}active{% endif %}" 
+                               href="{% url 'admin_users' %}">
+                                <i class="bi bi-people"></i> Пользователи
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link {% if request.resolver_match.url_name in 'admin_students,admin_student_detail' %}active{% endif %}" 
+                               href="{% url 'admin_students' %}">
+                                <i class="bi bi-person-video3"></i> Студенты
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">
+                                <i class="bi bi-ticket-perforated"></i> Талоны
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">
+                                <i class="bi bi-cash-coin"></i> Спонсирование
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">
+                                <i class="bi bi-calendar-week"></i> Расписание
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">
+                                <i class="bi bi-clipboard-check"></i> Посещаемость
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">
+                                <i class="bi bi-graph-up"></i> Отчеты
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link" href="#">
+                                <i class="bi bi-gear"></i> Настройки
+                            </a>
+                        </li>
+                        
+                        <!-- Вход/Выход в боковом меню -->
+                        <li class="nav-item mt-4">
+                            <hr class="text-white-50">
+                            {% if user.is_authenticated %}
+                                <a class="nav-link text-white" href="{% url 'admin_user_detail' user.id %}">
+                                    <i class="bi bi-person"></i> Мой профиль
+                                </a>
+                                <a class="nav-link text-white" href="{% url 'logout' %}">
+                                    <i class="bi bi-box-arrow-right"></i> Выйти
+                                </a>
+                            {% else %}
+                                <a class="nav-link text-white" href="{% url 'login' %}">
+                                    <i class="bi bi-box-arrow-in-right"></i> Вход
+                                </a>
+                            {% endif %}
+                        </li>
+                        
+                        <li class="nav-item mt-4">
+                            <div class="small text-muted px-3">Быстрые действия</div>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link text-white" href="#" style="background-color: var(--success-color);">
+                                <i class="bi bi-plus-circle"></i> Выдать талон
+                            </a>
+                        </li>
+                        
+                        <li class="nav-item">
+                            <a class="nav-link text-white" href="#" style="background-color: var(--danger-color);">
+                                <i class="bi bi-pencil-square"></i> Отметить посещаемость
+                            </a>
+                        </li>
+                    </ul>
+                    
+                    <div class="mt-5 px-3">
+                        <small class="text-muted">
+                            Версия 1.0.0<br>
+                            Техникум © {% now "Y" %}
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Оверлей для мобильных -->
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+        
+        <!-- Основной контент -->
+        <div class="admin-main" id="mainContent">
+            <!-- Кнопка для мобильных -->
+            <button class="sidebar-toggle d-lg-none" id="sidebarToggle">
+                <i class="bi bi-list"></i> Меню
+            </button>
+            
+            <!-- Сообщения -->
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                        <div class="d-flex align-items-center">
+                            {% if message.tags == 'success' %}
+                                <i class="bi bi-check-circle-fill me-2"></i>
+                            {% elif message.tags == 'error' or message.tags == 'danger' %}
+                                <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            {% elif message.tags == 'warning' %}
+                                <i class="bi bi-exclamation-circle-fill me-2"></i>
+                            {% elif message.tags == 'info' %}
+                                <i class="bi bi-info-circle-fill me-2"></i>
+                            {% endif %}
+                            <div>{{ message }}</div>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+            
+            <!-- Хлебные крошки -->
+            <nav aria-label="breadcrumb" class="mb-4">
+                <ol class="breadcrumb">
+                    <li class="breadcrumb-item"><a href="{% url 'admin_dashboard' %}">
+                        <i class="bi bi-house-door"></i> Главная
+                    </a></li>
+                    {% block breadcrumb %}{% endblock %}
+                </ol>
+            </nav>
+            
+            <!-- Заголовок страницы -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2 class="mb-0">
+                    {% block page_title %}
+                        <i class="bi bi-speedometer2"></i> Административная панель
+                    {% endblock %}
+                </h2>
+                <div>
+                    {% block page_actions %}{% endblock %}
+                </div>
+            </div>
+            
+            <!-- Основной контент страницы -->
+            {% block admin_content %}{% endblock %}
+        </div>
+    </div>
+    
+    <!-- Подвал -->
+    <footer class="admin-footer">
+        <div class="container-fluid text-center">
+            <span>&copy; {% now "Y" %} Техникум. Система учета талонов для льготников</span>
+            <div class="small text-white-50">
+                Версия 1.0.0 | 
+                <span id="currentTime"></span>
+            </div>
+        </div>
+    </footer>
+
+    {% block extra_js %}
+    <script>
+        // Переключение боковой панели на мобильных
+        document.getElementById('sidebarToggle').addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.toggle('show');
+            overlay.classList.toggle('show');
+        });
+        
+        // Закрытие боковой панели при клике на оверлей
+        document.getElementById('sidebarOverlay').addEventListener('click', function() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            sidebar.classList.remove('show');
+            overlay.classList.remove('show');
+        });
+        
+        // Автоматическое закрытие боковой панели на мобильных при клике на ссылку
+        if (window.innerWidth < 768) {
+            const sidebarLinks = document.querySelectorAll('.admin-sidebar .nav-link');
+            sidebarLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    const sidebar = document.getElementById('sidebar');
+                    const overlay = document.getElementById('sidebarOverlay');
+                    sidebar.classList.remove('show');
+                    overlay.classList.remove('show');
+                });
+            });
+        }
+        
+        // Автоматическое скрытие сообщений через 5 секунд
+        setTimeout(function() {
+            const alerts = document.querySelectorAll('.alert');
+            alerts.forEach(function(alert) {
+                const bsAlert = new bootstrap.Alert(alert);
+                bsAlert.close();
+            });
+        }, 5000);
+        
+        // Отображение текущего времени
+        function updateCurrentTime() {
+            const now = new Date();
+            const timeString = now.toLocaleTimeString('ru-RU', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                second: '2-digit'
+            });
+            const dateString = now.toLocaleDateString('ru-RU', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+            document.getElementById('currentTime').textContent = `${dateString} ${timeString}`;
+        }
+        
+        updateCurrentTime();
+        setInterval(updateCurrentTime, 1000);
+        
+        // Глобальная функция для работы с модальными окнами
+        window.openConfirmModal = function(modalId, actionUrl, title, message, extraData = {}) {
+            const modal = new bootstrap.Modal(document.getElementById(modalId));
+            
+            // Обновляем содержимое
+            const modalElement = document.getElementById(modalId);
+            modalElement.querySelector('.modal-title').innerHTML = 
+                `<i class="bi bi-${extraData.icon || 'exclamation-triangle'}"></i> ${title}`;
+            
+            modalElement.querySelector('.modal-body p').innerText = message;
+            
+            // Обновляем форму
+            const form = modalElement.querySelector('form');
+            form.action = actionUrl;
+            
+            // Очищаем старые скрытые поля
+            const oldInputs = form.querySelectorAll('input[type="hidden"][name^="extra_"]');
+            oldInputs.forEach(input => input.remove());
+            
+            // Добавляем новые скрытые поля
+            Object.entries(extraData).forEach(([key, value]) => {
+                if (key !== 'icon') {
+                    const input = document.createElement('input');
+                    input.type = 'hidden';
+                    input.name = key;
+                    input.value = value;
+                    form.appendChild(input);
+                }
+            });
+            
+            modal.show();
+        };
+    </script>
+    {% endblock %}
+</body>
+</html>

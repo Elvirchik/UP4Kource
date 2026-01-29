@@ -1,0 +1,330 @@
+{% extends 'admin/admin_base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}{{ user_obj.get_full_name }} - Детали{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'admin_users' %}">Пользователи</a></li>
+<li class="breadcrumb-item active">{{ user_obj.get_full_name }}</li>
+{% endblock %}
+
+{% block page_title %}👤 {{ user_obj.get_full_name }}{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    {% if not user_obj.is_deleted %}
+        <a href="{% url 'admin_user_edit' user_obj.id %}" class="btn btn-primary">
+            <i class="bi bi-pencil"></i> Редактировать
+        </a>
+        
+        {% if user_obj.is_active %}
+            <a href="{% url 'admin_user_toggle' user_obj.id %}" class="btn btn-warning">
+                <i class="bi bi-person-x"></i> Деактивировать
+            </a>
+        {% else %}
+            <a href="{% url 'admin_user_toggle' user_obj.id %}" class="btn btn-success">
+                <i class="bi bi-person-check"></i> Активировать
+            </a>
+        {% endif %}
+        
+        <button type="button" class="btn btn-danger" 
+                onclick="openConfirmModal('softDeleteModal', 
+                                        '{% url 'admin_user_soft_delete' user_obj.id %}',
+                                        'Удаление пользователя',
+                                        'Вы уверены, что хотите удалить пользователя {{ user_obj.get_full_name }}?')">
+            <i class="bi bi-trash"></i> Удалить
+        </button>
+    {% else %}
+        <button type="button" class="btn btn-success" 
+                onclick="openConfirmModal('restoreModal', 
+                                        '{% url 'admin_user_restore' user_obj.id %}',
+                                        'Восстановление пользователя',
+                                        'Вы уверены, что хотите восстановить пользователя {{ user_obj.get_full_name }}?')">
+            <i class="bi bi-arrow-clockwise"></i> Восстановить
+        </button>
+        
+        <button type="button" class="btn btn-danger" 
+                onclick="openConfirmModal('hardDeleteModal', 
+                                        '{% url 'admin_user_hard_delete' user_obj.id %}',
+                                        'Полное удаление',
+                                        'Вы уверены, что хотите полностью удалить пользователя {{ user_obj.get_full_name }} из базы данных? Это действие необратимо!')">
+            <i class="bi bi-trash3"></i> Удалить навсегда
+        </button>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block admin_content %}
+<!-- Модальные окна -->
+{% include 'admin/modals/soft_delete_modal.html' %}
+{% include 'admin/modals/hard_delete_modal.html' %}
+{% include 'admin/modals/restore_modal.html' %}
+
+<div class="row">
+    <!-- Основная информация -->
+    <div class="col-lg-4">
+        <div class="card mb-4">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">📋 Основная информация</h5>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <div class="avatar mx-auto mb-3">
+                        <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" 
+                             style="width: 100px; height: 100px; font-size: 2.5rem;">
+                            {{ user_obj.last_name|first }}{{ user_obj.first_name|first }}
+                        </div>
+                    </div>
+                    <h4>{{ user_obj.get_full_name }}</h4>
+                    <p class="text-muted">@{{ user_obj.username }}</p>
+                    
+                    {% if user_obj.is_superuser %}
+                        <span class="badge bg-purple fs-6">👑 Администратор</span>
+                    {% elif user_obj.is_employee %}
+                        <span class="badge bg-info fs-6">👨‍🏫 Сотрудник</span>
+                    {% elif user_obj.is_student %}
+                        <span class="badge bg-success fs-6">👨‍🎓 Студент</span>
+                    {% endif %}
+                </div>
+                
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span>ID:</span>
+                        <strong>#{{ user_obj.id }}</strong>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span>Имя пользователя:</span>
+                        <strong>{{ user_obj.username }}</strong>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span>Фамилия:</span>
+                        <strong>{{ user_obj.last_name }}</strong>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span>Имя:</span>
+                        <strong>{{ user_obj.first_name }}</strong>
+                    </div>
+                    {% if user_obj.patronymic %}
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span>Отчество:</span>
+                        <strong>{{ user_obj.patronymic }}</strong>
+                    </div>
+                    {% endif %}
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span>Email:</span>
+                        <strong>{{ user_obj.email|default:"Не указан" }}</strong>
+                    </div>
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span>Телефон:</span>
+                        <strong>{{ user_obj.phone|default:"Не указан" }}</strong>
+                    </div>
+                    {% if user_obj.birth_date %}
+                    <div class="list-group-item d-flex justify-content-between">
+                        <span>Дата рождения:</span>
+                        <strong>{{ user_obj.birth_date|date:"d.m.Y" }}</strong>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Детальная информация по роли -->
+    <div class="col-lg-8">
+        <div class="row">
+            <!-- Статус и активность -->
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">📊 Статус и активность</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <h6>Статус аккаунта:</h6>
+                            {% if user_obj.is_deleted %}
+                                <span class="badge bg-danger fs-6">🗑️ Удален</span>
+                                <p class="text-muted small mt-1">
+                                    Удален: {{ user_obj.deleted_at|date:"d.m.Y H:i" }}
+                                </p>
+                            {% elif user_obj.is_active %}
+                                <span class="badge bg-success fs-6">✅ Активен</span>
+                            {% else %}
+                                <span class="badge bg-warning fs-6">⏸️ Неактивен</span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <h6>Дата регистрации:</h6>
+                            <p>{{ user_obj.date_joined|date:"d.m.Y H:i" }}</p>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <h6>Последний вход:</h6>
+                            <p>{{ user_obj.last_login|date:"d.m.Y H:i"|default:"Никогда" }}</p>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <h6>Права доступа:</h6>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% if user_obj.is_superuser %}
+                                    <span class="badge bg-purple">Суперпользователь</span>
+                                {% endif %}
+                                {% if user_obj.is_staff %}
+                                    <span class="badge bg-info">Персонал</span>
+                                {% endif %}
+                                {% if user_obj.is_active %}
+                                    <span class="badge bg-success">Активный</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Информация по роли -->
+            <div class="col-md-6">
+                <div class="card mb-4">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">
+                            {% if user_obj.is_employee %}👨‍🏫 Информация сотрудника
+                            {% elif user_obj.is_student %}👨‍🎓 Информация студента
+                            {% else %}ℹ️ Информация
+                            {% endif %}
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        {% if user_obj.is_employee %}
+                            {% with employee=user_obj.employee %}
+                            <div class="list-group list-group-flush">
+                                <div class="list-group-item d-flex justify-content-between">
+                                    <span>Должность:</span>
+                                    <strong>{{ employee.position.name }}</strong>
+                                </div>
+                                <div class="list-group-item d-flex justify-content-between">
+                                    <span>Тип должности:</span>
+                                    <span class="badge bg-info">{{ employee.position.get_position_type_display }}</span>
+                                </div>
+                                <div class="list-group-item d-flex justify-content-between">
+                                    <span>Дата создания:</span>
+                                    <strong>{{ employee.created_at|date:"d.m.Y" }}</strong>
+                                </div>
+                            </div>
+                            {% endwith %}
+                        {% elif user_obj.is_student %}
+                            {% with student=user_obj.student %}
+                            <div class="list-group list-group-flush">
+                                <div class="list-group-item d-flex justify-content-between">
+                                    <span>Группа:</span>
+                                    <strong>{{ student.group.name }}</strong>
+                                </div>
+                                <div class="list-group-item d-flex justify-content-between">
+                                    <span>Квалификация:</span>
+                                    <strong>{{ student.group.qualification.name }}</strong>
+                                </div>
+                                <div class="list-group-item d-flex justify-content-between">
+                                    <span>Кол-во талонов:</span>
+                                    <strong class="text-success">{{ student.talon_count }}</strong>
+                                </div>
+                                {% if student.talon %}
+                                <div class="list-group-item d-flex justify-content-between">
+                                    <span>Текущий талон:</span>
+                                    <strong>{{ student.talon.name }}</strong>
+                                </div>
+                                {% endif %}
+                            </div>
+                            {% endwith %}
+                        {% else %}
+                            <p class="text-muted">Нет дополнительной информации</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <!-- История активности -->
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header bg-light">
+                        <h5 class="mb-0">📝 История активности</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="timeline">
+                            <div class="timeline-item">
+                                <div class="timeline-marker bg-success"></div>
+                                <div class="timeline-content">
+                                    <h6>Регистрация</h6>
+                                    <p class="text-muted small">{{ user_obj.date_joined|date:"d.m.Y H:i" }}</p>
+                                </div>
+                            </div>
+                            
+                            {% if user_obj.last_login %}
+                            <div class="timeline-item">
+                                <div class="timeline-marker bg-info"></div>
+                                <div class="timeline-content">
+                                    <h6>Последний вход</h6>
+                                    <p class="text-muted small">{{ user_obj.last_login|date:"d.m.Y H:i" }}</p>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            {% if user_obj.is_employee %}
+                            <div class="timeline-item">
+                                <div class="timeline-marker bg-primary"></div>
+                                <div class="timeline-content">
+                                    <h6>Назначен сотрудником</h6>
+                                    <p class="text-muted small">{{ user_obj.employee.created_at|date:"d.m.Y H:i" }}</p>
+                                </div>
+                            </div>
+                            {% endif %}
+                            
+                            {% if user_obj.is_deleted %}
+                            <div class="timeline-item">
+                                <div class="timeline-marker bg-danger"></div>
+                                <div class="timeline-content">
+                                    <h6>Удален</h6>
+                                    <p class="text-muted small">{{ user_obj.deleted_at|date:"d.m.Y H:i" }}</p>
+                                </div>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.timeline {
+    position: relative;
+    padding-left: 30px;
+}
+
+.timeline::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background-color: #e9ecef;
+}
+
+.timeline-item {
+    position: relative;
+    margin-bottom: 20px;
+}
+
+.timeline-marker {
+    position: absolute;
+    left: -30px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background-color: #6c757d;
+}
+
+.timeline-content {
+    padding-left: 20px;
+}
+</style>
+{% endblock %}

@@ -1,0 +1,49 @@
+<div class="modal fade" id="softDeleteModal" tabindex="-1" aria-labelledby="softDeleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-warning text-white">
+                <h5 class="modal-title" id="softDeleteModalLabel">
+                    <i class="bi bi-trash"></i> Мягкое удаление
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы уверены, что хотите удалить этот элемент? Элемент будет помечен как удаленный и скрыт из основных списков, но останется в базе данных для возможности восстановления.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Отмена
+                </button>
+                <form method="post" action="" class="d-inline" id="softDeleteForm">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-warning">
+                        <i class="bi bi-trash"></i> Удалить
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Функция для открытия модального окна мягкого удаления
+function openSoftDeleteModal(actionUrl, title, message) {
+    const modal = new bootstrap.Modal(document.getElementById('softDeleteModal'));
+    
+    // Обновляем заголовок и сообщение
+    if (title) {
+        document.getElementById('softDeleteModalLabel').innerHTML = 
+            `<i class="bi bi-trash"></i> ${title}`;
+    }
+    
+    if (message) {
+        document.querySelector('#softDeleteModal .modal-body p').innerText = message;
+    }
+    
+    // Обновляем форму
+    const form = document.getElementById('softDeleteForm');
+    form.action = actionUrl;
+    
+    modal.show();
+}
+</script>

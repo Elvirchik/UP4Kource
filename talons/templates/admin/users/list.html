@@ -1,0 +1,359 @@
+{% extends 'admin/admin_base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}Пользователи - Админ панель{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item active">Пользователи</li>
+{% endblock %}
+
+{% block page_title %}👥 Управление пользователями{% endblock %}
+
+{% block page_actions %}
+<div class="btn-group">
+    <button type="button" class="btn btn-primary dropdown-toggle" data-bs-toggle="dropdown">
+        <i class="bi bi-plus-circle"></i> Добавить
+    </button>
+    <ul class="dropdown-menu">
+        <li><a class="dropdown-item" href="{% url 'admin_user_create' %}?type=employee">👨‍🏫 Сотрудника</a></li>
+        <li><a class="dropdown-item" href="{% url 'admin_user_create' %}?type=student">👨‍🎓 Студента</a></li>
+        <li><a class="dropdown-item" href="{% url 'admin_user_create' %}?type=admin">👑 Администратора</a></li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block admin_content %}
+<!-- Включение модальных окон -->
+{% include 'admin/modals/soft_delete_modal.html' %}
+{% include 'admin/modals/hard_delete_modal.html' %}
+{% include 'admin/modals/restore_modal.html' %}
+
+<!-- Фильтры и поиск -->
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="get" class="row g-3">
+            <div class="col-md-3">
+                <label for="role" class="form-label">Роль</label>
+                <select name="role" id="role" class="form-select" onchange="this.form.submit()">
+                    <option value="all" {% if role == 'all' %}selected{% endif %}>Все пользователи</option>
+                    <option value="employee" {% if role == 'employee' %}selected{% endif %}>Сотрудники</option>
+                    <option value="student" {% if role == 'student' %}selected{% endif %}>Студенты</option>
+                    <option value="admin" {% if role == 'admin' %}selected{% endif %}>Администраторы</option>
+                </select>
+            </div>
+            
+            <div class="col-md-3">
+                <label for="status" class="form-label">Статус</label>
+                <select name="status" id="status" class="form-select" onchange="this.form.submit()">
+                    <option value="active" {% if status == 'active' %}selected{% endif %}>Активные</option>
+                    <option value="inactive" {% if status == 'inactive' %}selected{% endif %}>Неактивные</option>
+                    <option value="deleted" {% if status == 'deleted' %}selected{% endif %}>Удаленные</option>
+                    <option value="all_status" {% if status == 'all_status' %}selected{% endif %}>Все статусы</option>
+                </select>
+            </div>
+            
+            <div class="col-md-4">
+                <label for="search" class="form-label">Поиск</label>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="search" name="search" 
+                           placeholder="Поиск по ФИО, email, телефону..." value="{{ search_query }}">
+                    <button class="btn btn-outline-secondary" type="submit">
+                        <i class="bi bi-search"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="col-md-2 d-flex align-items-end">
+                <button type="submit" class="btn btn-primary w-100">
+                    <i class="bi bi-filter"></i> Применить
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Статистика -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-white-50">Всего</h6>
+                        <h3 class="mb-0">{{ total_count }}</h3>
+                    </div>
+                    <i class="bi bi-people" style="font-size: 2.5rem; opacity: 0.7;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-white-50">Активных</h6>
+                        <h3 class="mb-0">{{ active_count }}</h3>
+                    </div>
+                    <i class="bi bi-check-circle" style="font-size: 2.5rem; opacity: 0.7;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-white-50">Неактивных</h6>
+                        <h3 class="mb-0">{{ inactive_count }}</h3>
+                    </div>
+                    <i class="bi bi-x-circle" style="font-size: 2.5rem; opacity: 0.7;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-3">
+        <div class="card bg-danger text-white">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h6 class="text-white-50">Удаленных</h6>
+                        <h3 class="mb-0">{{ deleted_count }}</h3>
+                    </div>
+                    <i class="bi bi-trash" style="font-size: 2.5rem; opacity: 0.7;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Таблица пользователей -->
+<div class="card">
+    <div class="card-header bg-light d-flex justify-content-between align-items-center">
+        <h5 class="mb-0">
+            {% if role == 'employee' %}Сотрудники
+            {% elif role == 'student' %}Студенты
+            {% elif role == 'admin' %}Администраторы
+            {% else %}Все пользователи
+            {% endif %}
+            ({{ page_obj.paginator.count }})
+        </h5>
+        <div>
+            <span class="badge bg-{% if status == 'deleted' %}danger{% else %}success{% endif %}">
+                {% if status == 'deleted' %}Показываются удаленные
+                {% elif status == 'inactive' %}Показываются неактивные
+                {% else %}Показываются активные
+                {% endif %}
+            </span>
+        </div>
+    </div>
+    
+    <div class="card-body p-0">
+        {% if page_obj.object_list %}
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th width="50">ID</th>
+                        <th>ФИО</th>
+                        <th>Роль</th>
+                        <th>Email / Телефон</th>
+                        <th>Статус</th>
+                        <th>Дата регистрации</th>
+                        <th width="200" class="text-center">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in page_obj.object_list %}
+                    <tr class="{% if user.is_deleted %}table-danger{% elif not user.is_active %}table-warning{% endif %}">
+                        <td>{{ user.id }}</td>
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar me-3">
+                                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center" 
+                                         style="width: 40px; height: 40px;">
+                                        {{ user.last_name|first }}{{ user.first_name|first }}
+                                    </div>
+                                </div>
+                                <div>
+                                    <strong>{{ user.get_full_name|default:user.username }}</strong>
+                                    <div class="small text-muted">@{{ user.username }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td>
+                            {% if user.is_superuser %}
+                                <span class="badge bg-purple">👑 Админ</span>
+                            {% elif user.is_employee %}
+                                {% with employee=user.employee %}
+                                <span class="badge bg-info">👨‍🏫 {{ employee.position.name }}</span>
+                                {% endwith %}
+                            {% elif user.is_student %}
+                                <span class="badge bg-success">👨‍🎓 Студент</span>
+                            {% else %}
+                                <span class="badge bg-secondary">👤 Пользователь</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.email %}
+                                <div><i class="bi bi-envelope"></i> {{ user.email }}</div>
+                            {% endif %}
+                            {% if user.phone %}
+                                <div><i class="bi bi-telephone"></i> {{ user.phone }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if user.is_deleted %}
+                                <span class="badge bg-danger"><i class="bi bi-trash"></i> Удален</span>
+                            {% elif user.is_active %}
+                                <span class="badge bg-success"><i class="bi bi-check-circle"></i> Активен</span>
+                            {% else %}
+                                <span class="badge bg-warning"><i class="bi bi-x-circle"></i> Неактивен</span>
+                            {% endif %}
+                            <div class="small text-muted">
+                                {% if user.deleted_at %}{{ user.deleted_at|date:"d.m.Y" }}{% endif %}
+                            </div>
+                        </td>
+                        <td>
+                            {{ user.date_joined|date:"d.m.Y" }}
+                            <div class="small text-muted">
+                                {{ user.date_joined|time }}
+                            </div>
+                        </td>
+                        <td>
+                            <div class="btn-group" role="group">
+                                <a href="{% url 'admin_user_detail' user.id %}" 
+                                   class="btn btn-sm btn-outline-info" title="Просмотр">
+                                    <i class="bi bi-eye"></i>
+                                </a>
+                                
+                                {% if not user.is_deleted %}
+                                    <a href="{% url 'admin_user_edit' user.id %}" 
+                                       class="btn btn-sm btn-outline-primary" title="Редактировать">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    
+                                    {% if user.is_active %}
+                                        <a href="{% url 'admin_user_toggle' user.id %}" 
+                                           class="btn btn-sm btn-outline-warning" title="Деактивировать">
+                                            <i class="bi bi-person-x"></i>
+                                        </a>
+                                    {% else %}
+                                        <a href="{% url 'admin_user_toggle' user.id %}" 
+                                           class="btn btn-sm btn-outline-success" title="Активировать">
+                                            <i class="bi bi-person-check"></i>
+                                        </a>
+                                    {% endif %}
+                                    
+                                    <button type="button" 
+                                            class="btn btn-sm btn-outline-danger" 
+                                            title="Удалить"
+                                            onclick="openSoftDeleteModal('{% url 'admin_user_soft_delete' user.id %}', 
+                                                                        'Удаление пользователя', 
+                                                                        'Вы уверены, что хотите удалить пользователя {{ user.get_full_name }}? Пользователь будет перемещен в архив и скрыт из основных списков.')">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                {% else %}
+                                    <button type="button" 
+                                            class="btn btn-sm btn-outline-success" 
+                                            title="Восстановить"
+                                            onclick="openRestoreModal('{% url 'admin_user_restore' user.id %}',
+                                                                      'Восстановление пользователя',
+                                                                      'Вы уверены, что хотите восстановить пользователя {{ user.get_full_name }}?')">
+                                        <i class="bi bi-arrow-clockwise"></i>
+                                    </button>
+                                    
+                                    <button type="button" 
+                                            class="btn btn-sm btn-outline-danger" 
+                                            title="Удалить навсегда"
+                                            onclick="openHardDeleteModal('{% url 'admin_user_hard_delete' user.id %}',
+                                                                        'Полное удаление пользователя',
+                                                                        'Вы уверены, что хотите полностью удалить пользователя {{ user.get_full_name }} из базы данных? Это действие необратимо!')">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-people" style="font-size: 4rem; opacity: 0.2;"></i>
+            <h4 class="text-muted mt-3">Пользователи не найдены</h4>
+            <p class="text-muted">Попробуйте изменить параметры фильтрации</p>
+        </div>
+        {% endif %}
+    </div>
+    
+    {% if page_obj.has_other_pages %}
+    <div class="card-footer">
+        <nav aria-label="Навигация по страницам">
+            <ul class="pagination justify-content-center mb-0">
+                {% if page_obj.has_previous %}
+                <li class="page-item">
+                    <a class="page-link" href="?page=1&role={{ role }}&status={{ status }}&search={{ search_query }}">
+                        <i class="bi bi-chevron-double-left"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.previous_page_number }}&role={{ role }}&status={{ status }}&search={{ search_query }}">
+                        <i class="bi bi-chevron-left"></i>
+                    </a>
+                </li>
+                {% endif %}
+                
+                {% for num in page_obj.paginator.page_range %}
+                    {% if page_obj.number == num %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ num }}</span>
+                    </li>
+                    {% elif num > page_obj.number|add:'-3' and num < page_obj.number|add:'3' %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ num }}&role={{ role }}&status={{ status }}&search={{ search_query }}">
+                            {{ num }}
+                        </a>
+                    </li>
+                    {% endif %}
+                {% endfor %}
+                
+                {% if page_obj.has_next %}
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.next_page_number }}&role={{ role }}&status={{ status }}&search={{ search_query }}">
+                        <i class="bi bi-chevron-right"></i>
+                    </a>
+                </li>
+                <li class="page-item">
+                    <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}&role={{ role }}&status={{ status }}&search={{ search_query }}">
+                        <i class="bi bi-chevron-double-right"></i>
+                    </a>
+                </li>
+                {% endif %}
+            </ul>
+        </nav>
+    </div>
+    {% endif %}
+</div>
+
+{% block extra_js %}
+<script>
+// Упрощенный JavaScript без массовых действий
+document.addEventListener('DOMContentLoaded', function() {
+    // Автоматическое скрытие сообщений через 5 секунд
+    setTimeout(function() {
+        const alerts = document.querySelectorAll('.alert');
+        alerts.forEach(function(alert) {
+            const bsAlert = new bootstrap.Alert(alert);
+            bsAlert.close();
+        });
+    }, 5000);
+});
+</script>
+{% endblock %}
+{% endblock %}

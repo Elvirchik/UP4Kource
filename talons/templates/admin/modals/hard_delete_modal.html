@@ -1,0 +1,52 @@
+<div class="modal fade" id="hardDeleteModal" tabindex="-1" aria-labelledby="hardDeleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title" id="hardDeleteModalLabel">
+                    <i class="bi bi-exclamation-triangle"></i> Полное удаление
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Вы уверены, что хотите полностью удалить этот элемент из базы данных? Это действие невозможно отменить. Все связанные данные также будут удалены.</p>
+                <div class="alert alert-danger mt-3">
+                    ⚠️ Это действие необратимо! Данные будут полностью удалены без возможности восстановления.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bi bi-x-circle"></i> Отмена
+                </button>
+                <form method="post" action="" class="d-inline" id="hardDeleteForm">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger">
+                        <i class="bi bi-exclamation-triangle"></i> Удалить навсегда
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Функция для открытия модального окна полного удаления
+function openHardDeleteModal(actionUrl, title, message) {
+    const modal = new bootstrap.Modal(document.getElementById('hardDeleteModal'));
+    
+    // Обновляем заголовок и сообщение
+    if (title) {
+        document.getElementById('hardDeleteModalLabel').innerHTML = 
+            `<i class="bi bi-exclamation-triangle"></i> ${title}`;
+    }
+    
+    if (message) {
+        document.querySelector('#hardDeleteModal .modal-body p').innerText = message;
+    }
+    
+    // Обновляем форму
+    const form = document.getElementById('hardDeleteForm');
+    form.action = actionUrl;
+    
+    modal.show();
+}
+</script>

@@ -1,0 +1,209 @@
+{% extends 'admin/admin_base.html' %}
+{% load django_bootstrap5 %}
+
+{% block title %}
+    {% if form.instance.id %}Редактирование {{ form.instance.get_full_name }}
+    {% else %}Создание пользователя{% endif %}
+{% endblock %}
+
+{% block breadcrumb %}
+<li class="breadcrumb-item"><a href="{% url 'admin_users' %}">Пользователи</a></li>
+<li class="breadcrumb-item active">
+    {% if form.instance.id %}Редактирование{% else %}Создание{% endif %}
+</li>
+{% endblock %}
+
+{% block page_title %}
+    {% if form.instance.id %}✏️ Редактирование {{ form.instance.get_full_name }}
+    {% else %}➕ Создание нового пользователя{% endif %}
+{% endblock %}
+
+{% block page_actions %}
+<button type="submit" form="userForm" class="btn btn-primary">
+    <i class="bi bi-check-circle"></i> Сохранить
+</button>
+<a href="{% url 'admin_users' %}" class="btn btn-secondary">
+    <i class="bi bi-x-circle"></i> Отмена
+</a>
+{% endblock %}
+
+{% block admin_content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0">📝 Форма пользователя</h5>
+            </div>
+            <div class="card-body">
+                <form method="post" id="userForm" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    
+                    {% bootstrap_form_errors form %}
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            {% bootstrap_field form.username %}
+                        </div>
+                        <div class="col-md-6">
+                            {% bootstrap_field form.email %}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            {% bootstrap_field form.last_name %}
+                        </div>
+                        <div class="col-md-4">
+                            {% bootstrap_field form.first_name %}
+                        </div>
+                        <div class="col-md-4">
+                            {% bootstrap_field form.patronymic %}
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            {% bootstrap_field form.phone %}
+                        </div>
+                        <div class="col-md-6">
+                            {% bootstrap_field form.birth_date %}
+                        </div>
+                    </div>
+                    
+                    {% if not form.instance.id %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            {% bootstrap_field form.password1 %}
+                        </div>
+                        <div class="col-md-6">
+                            {% bootstrap_field form.password2 %}
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if user_type == 'employee' or form.instance.is_employee %}
+                    <div class="card mt-4">
+                        <div class="card-header bg-info text-white">
+                            <h6 class="mb-0">👨‍🏫 Информация сотрудника</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-12">
+                                    {% bootstrap_field employee_form.position %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if user_type == 'student' or form.instance.is_student %}
+                    <div class="card mt-4">
+                        <div class="card-header bg-success text-white">
+                            <h6 class="mb-0">👨‍🎓 Информация студента</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    {% bootstrap_field student_form.group %}
+                                </div>
+                                <div class="col-md-6">
+                                    {% bootstrap_field student_form.talon %}
+                                </div>
+                            </div>
+                            <div class="row mt-3">
+                                <div class="col-md-12">
+                                    {% bootstrap_field student_form.benefits %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="card mt-4">
+                        <div class="card-header bg-light">
+                            <h6 class="mb-0">⚙️ Настройки доступа</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    {% bootstrap_field form.is_active %}
+                                </div>
+                                {% if request.user.is_superuser %}
+                                <div class="col-md-6">
+                                    {% bootstrap_field form.is_staff %}
+                                    {% bootstrap_field form.is_superuser %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 text-end">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="bi bi-check-circle"></i> 
+                            {% if form.instance.id %}Обновить{% else %}Создать{% endif %}
+                        </button>
+                        <a href="{% url 'admin_users' %}" class="btn btn-secondary btn-lg">
+                            <i class="bi bi-x-circle"></i> Отмена
+                        </a>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        {% if form.instance.id and not form.instance.is_deleted %}
+        <div class="card mt-4 border-danger">
+            <div class="card-header bg-danger text-white">
+                <h6 class="mb-0">⚠️ Опасная зона</h6>
+            </div>
+            <div class="card-body">
+                <p>Эти действия необратимы. Будьте осторожны.</p>
+                <button type="button" class="btn btn-outline-danger" 
+                        onclick="openSoftDeleteModal('{% url 'admin_user_soft_delete' user.id %}', 
+                            'Удаление пользователя', 
+                            'Вы уверены, что хотите удалить пользователя {{ user.get_full_name }}? Пользователь будет перемещен в архив и скрыт из основных списков.')">
+                    <i class="bi bi-trash"></i> Удалить пользователя
+                </button>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Модальные окна -->
+{% include 'admin/modals/soft_delete_modal.html' %}
+{% include 'admin/modals/hard_delete_modal.html' %}
+{% include 'admin/modals/restore_modal.html' %}
+
+<script>
+// Автоматическое заполнение username из email
+document.getElementById('id_email').addEventListener('blur', function() {
+    const email = this.value;
+    const usernameField = document.getElementById('id_username');
+    
+    if (email && !usernameField.value) {
+        // Берем часть email до @ в качестве username
+        const username = email.split('@')[0];
+        usernameField.value = username;
+    }
+});
+
+// Валидация паролей
+function validatePasswords() {
+    const password1 = document.getElementById('id_password1');
+    const password2 = document.getElementById('id_password2');
+    
+    if (password1 && password2) {
+        if (password1.value !== password2.value) {
+            password2.setCustomValidity('Пароли не совпадают');
+        } else {
+            password2.setCustomValidity('');
+        }
+    }
+}
+
+if (document.getElementById('id_password2')) {
+    document.getElementById('id_password2').addEventListener('input', validatePasswords);
+}
+</script>
+{% endblock %}
